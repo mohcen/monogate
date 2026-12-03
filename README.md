@@ -2,7 +2,7 @@
 
 Registration steps for Keycloak (26.7+). Each step is a normal authenticator you put in your registration flow, so you pick the steps and their order there.
 
-Early days: only the first step is in. More will follow.
+Early days: a few steps are in, more will follow.
 
 ## Steps
 
