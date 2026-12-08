@@ -6,6 +6,7 @@ import java.util.Map;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
+import org.keycloak.common.util.Time;
 import org.keycloak.models.AuthenticatorConfigModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
@@ -44,7 +45,8 @@ public class GuardAuthenticator implements Authenticator {
 
     private boolean allow(AuthenticationFlowContext context, int limit) {
         String ip = context.getConnection().getRemoteAddr();
-        String key = "monogate:ip:" + context.getRealm().getId() + ":" + ip;
+        long hour = Time.currentTime() / WINDOW_SECONDS;
+        String key = "monogate:ip:" + context.getRealm().getId() + ":" + ip + ":" + hour;
         SingleUseObjectProvider store = context.getSession().singleUseObjects();
         Map<String, String> notes = store.get(key);
         int seen = notes == null ? 0 : Limits.intValue(notes, "n");
