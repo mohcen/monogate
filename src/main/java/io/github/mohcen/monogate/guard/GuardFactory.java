@@ -15,19 +15,22 @@ public class GuardFactory implements AuthenticatorFactory {
     public static final String ID = "monogate-guard";
     static final String CLOSED = "closed";
     static final String MAX_PER_IP = "maxPerIpPerHour";
+    static final String MAX_PER_SUBNET = "maxPerSubnetPerHour";
 
     private static final Requirement[] CHOICES = {Requirement.REQUIRED, Requirement.DISABLED};
 
     private int serverPerIpPerHour;
+    private int serverPerSubnetPerHour;
 
     @Override
     public void init(Config.Scope config) {
         serverPerIpPerHour = config.getInt("per-ip-per-hour", 0);
+        serverPerSubnetPerHour = config.getInt("per-subnet-per-hour", 0);
     }
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return new GuardAuthenticator(serverPerIpPerHour);
+        return new GuardAuthenticator(serverPerIpPerHour, serverPerSubnetPerHour);
     }
 
     @Override
@@ -73,6 +76,9 @@ public class GuardFactory implements AuthenticatorFactory {
                 .type(ProviderConfigProperty.BOOLEAN_TYPE).defaultValue("false").add()
                 .property().name(MAX_PER_IP).label("Max sign-ups per IP per hour")
                 .helpText("0 uses the server limit. A value above the server limit is ignored.")
+                .type(ProviderConfigProperty.STRING_TYPE).defaultValue("0").add()
+                .property().name(MAX_PER_SUBNET).label("Max sign-ups per network per hour")
+                .helpText("Counts an IPv4 /24 or IPv6 /64 together. 0 uses the server limit.")
                 .type(ProviderConfigProperty.STRING_TYPE).defaultValue("0").add()
                 .build();
     }

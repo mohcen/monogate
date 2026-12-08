@@ -17,14 +17,16 @@ Put it first in the registration flow. Settings on the step:
 
 - `closed`: show a "registration is closed" page
 - `maxPerIpPerHour`: limit for this realm (`0` = use the server limit)
+- `maxPerSubnetPerHour`: same, but for a whole IPv4 /24 or IPv6 /64
 
 Server limit, same for all realms:
 
 ```
 KC_SPI_AUTHENTICATOR__MONOGATE_GUARD__PER_IP_PER_HOUR=20
+KC_SPI_AUTHENTICATOR__MONOGATE_GUARD__PER_SUBNET_PER_HOUR=100
 ```
 
-A realm can set a lower limit, not a higher one.
+A realm can set a lower limit, not a higher one. Limits count started sign-ups, not page loads, per clock hour.
 
 ### monogate-email-start
 
