@@ -1,6 +1,7 @@
 package io.github.mohcen.monogate.guard;
 
 import io.github.mohcen.monogate.support.Limits;
+import io.github.mohcen.monogate.support.Subnets;
 import jakarta.ws.rs.core.Response;
 import java.util.Map;
 import org.keycloak.authentication.AuthenticationFlowContext;
@@ -19,9 +20,11 @@ public class GuardAuthenticator implements Authenticator {
     static final String NOTE_COUNTED = "monogate.counted";
 
     private final int serverPerIpPerHour;
+    private final int serverPerSubnetPerHour;
 
-    GuardAuthenticator(int serverPerIpPerHour) {
+    GuardAuthenticator(int serverPerIpPerHour, int serverPerSubnetPerHour) {
         this.serverPerIpPerHour = serverPerIpPerHour;
+        this.serverPerSubnetPerHour = serverPerSubnetPerHour;
     }
 
     @Override
@@ -35,20 +38,26 @@ public class GuardAuthenticator implements Authenticator {
             return;
         }
 
-        int limit = Limits.effective(serverPerIpPerHour, Limits.intValue(config, GuardFactory.MAX_PER_IP));
-        boolean counted = context.getAuthenticationSession().getAuthNote(NOTE_COUNTED) != null;
-        if (limit > 0 && !counted && !allow(context, limit)) {
-            context.getEvent().error("monogate_rate_limited");
-            deny(context, "monogateTooMany", Response.Status.TOO_MANY_REQUESTS);
-            return;
+        if (context.getAuthenticationSession().getAuthNote(NOTE_COUNTED) == null) {
+            String ip = context.getConnection().getRemoteAddr();
+            int perIp = Limits.effective(serverPerIpPerHour, Limits.intValue(config, GuardFactory.MAX_PER_IP));
+            int perSubnet = Limits.effective(serverPerSubnetPerHour, Limits.intValue(config, GuardFactory.MAX_PER_SUBNET));
+            if (!allow(context, "ip", ip, perIp) || !allow(context, "net", Subnets.of(ip), perSubnet)) {
+                context.getEvent().error("monogate_rate_limited");
+                deny(context, "monogateTooMany", Response.Status.TOO_MANY_REQUESTS);
+                return;
+            }
+            context.getAuthenticationSession().setAuthNote(NOTE_COUNTED, "true");
         }
         context.success();
     }
 
-    private boolean allow(AuthenticationFlowContext context, int limit) {
-        String ip = context.getConnection().getRemoteAddr();
+    private boolean allow(AuthenticationFlowContext context, String scope, String id, int limit) {
+        if (limit <= 0) {
+            return true;
+        }
         long hour = Time.currentTime() / WINDOW_SECONDS;
-        String key = "monogate:ip:" + context.getRealm().getId() + ":" + ip + ":" + hour;
+        String key = "monogate:" + scope + ":" + context.getRealm().getId() + ":" + id + ":" + hour;
         SingleUseObjectProvider store = context.getSession().singleUseObjects();
         Map<String, String> notes = store.get(key);
         int seen = notes == null ? 0 : Limits.intValue(notes, "n");
@@ -56,7 +65,6 @@ public class GuardAuthenticator implements Authenticator {
             return false;
         }
         store.put(key, WINDOW_SECONDS, Map.of("n", String.valueOf(seen + 1)));
-        context.getAuthenticationSession().setAuthNote(NOTE_COUNTED, "true");
         return true;
     }
 
