@@ -2,13 +2,14 @@
 
 Registration steps for Keycloak (26.7+). Each step is a normal authenticator you put in your registration flow, so you pick the steps and their order there.
 
-Early days: only the first step is in. More will follow.
+Early days: a few steps are in, more will follow.
 
 ## Steps
 
 | Step | Does |
 |---|---|
 | `monogate-guard` | closes registration, or limits sign-ups per IP per hour |
+| `monogate-email-start` | asks for the email first and checks its domain |
 
 ### monogate-guard
 
@@ -24,6 +25,13 @@ KC_SPI_AUTHENTICATOR__MONOGATE_GUARD__PER_IP_PER_HOUR=20
 ```
 
 A realm can set a lower limit, not a higher one.
+
+### monogate-email-start
+
+Shows a page with only an email field. The email is kept for the next steps.
+
+- `allowedDomains`: e.g. `example.org, *.example.com` (empty = any)
+- `blockedDomains`: checked first
 
 ## Build
 

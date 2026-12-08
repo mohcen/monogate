@@ -1,1 +1,2 @@
 io.github.mohcen.monogate.guard.GuardFactory
+io.github.mohcen.monogate.email.EmailStartFactory
