@@ -16,6 +16,7 @@ import org.keycloak.models.UserModel;
 public class GuardAuthenticator implements Authenticator {
 
     static final long WINDOW_SECONDS = 3600;
+    static final String NOTE_COUNTED = "monogate.counted";
 
     private final int serverPerIpPerHour;
 
@@ -35,7 +36,8 @@ public class GuardAuthenticator implements Authenticator {
         }
 
         int limit = Limits.effective(serverPerIpPerHour, Limits.intValue(config, GuardFactory.MAX_PER_IP));
-        if (limit > 0 && !allow(context, limit)) {
+        boolean counted = context.getAuthenticationSession().getAuthNote(NOTE_COUNTED) != null;
+        if (limit > 0 && !counted && !allow(context, limit)) {
             context.getEvent().error("monogate_rate_limited");
             deny(context, "monogateTooMany", Response.Status.TOO_MANY_REQUESTS);
             return;
@@ -54,6 +56,7 @@ public class GuardAuthenticator implements Authenticator {
             return false;
         }
         store.put(key, WINDOW_SECONDS, Map.of("n", String.valueOf(seen + 1)));
+        context.getAuthenticationSession().setAuthNote(NOTE_COUNTED, "true");
         return true;
     }
 
