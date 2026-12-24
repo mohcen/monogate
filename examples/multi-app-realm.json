@@ -48,6 +48,7 @@
         "http://localhost/shop"
       ],
       "attributes": {
+        "monotheme.preset": "meadow",
         "monotheme.primaryColor": "#0f766e",
         "monotheme.tagline": "Shop online"
       }
@@ -61,8 +62,8 @@
         "http://localhost/kiosk"
       ],
       "attributes": {
+        "monotheme.preset": "horizon",
         "monotheme.primaryColor": "#b45309",
-        "monotheme.layout": "card",
         "monotheme.tagline": "Guest access"
       }
     },
@@ -75,8 +76,8 @@
         "http://localhost/partner-portal"
       ],
       "attributes": {
+        "monotheme.preset": "graphite",
         "monotheme.primaryColor": "#1d4ed8",
-        "monotheme.layout": "minimal",
         "monotheme.imprintUrl": "https://partner.example/imprint"
       }
     },

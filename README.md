@@ -83,7 +83,7 @@ A realm can set a lower limit, not a higher one.
 ## With the other providers
 
 - [monoflow](https://github.com/mohcen/monoflow) reacts to finished sign-ups with `sign-up(guest)`: tell an admin about a waiting partner, delete guests after 30 days, call a webhook. See [examples/workflows.json](examples/workflows.json).
-- [monotheme](https://github.com/mohcen/monotheme) styles the pages and can give every app its own colours and logo.
+- [monotheme](https://github.com/mohcen/monotheme) styles the pages and can give every app its own look and logo.
 
 Both are optional. monogate stores `monogate_scenario`, `monogate_client`, `monogate_invite`, `monogate_status` and the terms on the user.
 
