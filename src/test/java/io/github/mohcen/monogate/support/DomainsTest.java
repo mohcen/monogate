@@ -27,4 +27,19 @@ class DomainsTest {
         assertFalse(Domains.allowed("x.spam.net", "*.example.org", "*.spam.net"));
         assertFalse(Domains.allowed("badexample.org", "*.example.org", ""));
     }
+
+    @Test
+    void comparesInternationalDomainsAsAscii() {
+        String email = Domains.normalize("Ann@B\u00fccher.example");
+        assertEquals("ann@xn--bcher-kva.example", email);
+        assertTrue(Domains.looksValid(email));
+        assertFalse(Domains.allowed(Domains.domainOf(email), "", "b\u00fccher.example"));
+    }
+
+    @Test
+    void refusesHiddenCharacters() {
+        assertFalse(Domains.looksValid("ann\u202e@example.org"));
+        assertFalse(Domains.looksValid("ann\u0000@example.org"));
+        assertFalse(Domains.looksValid("ann@example.org\nbcc:x@example.org"));
+    }
 }
