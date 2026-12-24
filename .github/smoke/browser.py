@@ -38,9 +38,13 @@ class Smtp(socketserver.StreamRequestHandler):
                 say("250 ok")
 
 
+class SmtpServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 def start_mail(port=8026):
-    server = socketserver.ThreadingTCPServer(("0.0.0.0", port), Smtp)
-    server.daemon_threads = True
+    server = SmtpServer(("0.0.0.0", port), Smtp)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
