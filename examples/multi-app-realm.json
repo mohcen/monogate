@@ -1,0 +1,366 @@
+{
+  "realm": "apps",
+  "enabled": true,
+  "displayName": "Example",
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "resetPasswordAllowed": true,
+  "smtpServer": {
+    "host": "127.0.0.1",
+    "port": "8026",
+    "from": "noreply@example.org"
+  },
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "de",
+    "fa"
+  ],
+  "defaultLocale": "en",
+  "registrationFlow": "sign-up",
+  "browserFlow": "sign-in",
+  "groups": [
+    {
+      "name": "customers"
+    },
+    {
+      "name": "guests"
+    },
+    {
+      "name": "partners"
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "member"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "shop",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/shop"
+      ],
+      "attributes": {
+        "monotheme.primaryColor": "#0f766e",
+        "monotheme.tagline": "Shop online"
+      }
+    },
+    {
+      "clientId": "kiosk",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/kiosk"
+      ],
+      "attributes": {
+        "monotheme.primaryColor": "#b45309",
+        "monotheme.layout": "card",
+        "monotheme.tagline": "Guest access"
+      }
+    },
+    {
+      "clientId": "partner-portal",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/partner-portal"
+      ],
+      "attributes": {
+        "monotheme.primaryColor": "#1d4ed8",
+        "monotheme.layout": "minimal",
+        "monotheme.imprintUrl": "https://partner.example/imprint"
+      }
+    },
+    {
+      "clientId": "intranet",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost/intranet"
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "sign-up",
+      "description": "One registration flow for all apps",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "monogate-scenario",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "scenarios"
+        },
+        {
+          "authenticator": "monogate-guard",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "guard"
+        },
+        {
+          "authenticator": "monogate-email-start",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "email"
+        },
+        {
+          "authenticator": "monogate-email-otp",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 40,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "code"
+        },
+        {
+          "authenticator": "monogate-invite",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "invites"
+        },
+        {
+          "authenticator": "registration-page-form",
+          "flowAlias": "sign-up form",
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 60,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "monogate-approval",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 70,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "approval"
+        }
+      ]
+    },
+    {
+      "alias": "sign-up form",
+      "description": "",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-user-creation",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-password-action",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "monogate-profile-lock",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "monogate-terms",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 40,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "terms"
+        },
+        {
+          "authenticator": "monogate-rules",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "rules"
+        }
+      ]
+    },
+    {
+      "alias": "sign-in",
+      "description": "Login with an access check per app",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "flowAlias": "sign-in login",
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "monogate-access",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "app access"
+        }
+      ]
+    },
+    {
+      "alias": "sign-in login",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 15,
+          "userSetupAllowed": false
+        },
+        {
+          "flowAlias": "sign-in forms",
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "sign-in forms",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "company login",
+      "description": "First login through an identity provider",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "idp-create-user-if-unique",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "monogate-broker-rules",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "company rules"
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "scenarios",
+      "config": {
+        "scenarios": "{\n  \"guest\": {\n    \"clients\": [\n      \"kiosk\"\n    ],\n    \"email-otp\": false,\n    \"invite\": false,\n    \"terms\": false,\n    \"approval\": false,\n    \"rules\": {\n      \"rules\": [\n        {\n          \"if\": \"always\",\n          \"then\": [\n            \"join-group:/guests\"\n          ]\n        }\n      ]\n    }\n  },\n  \"partner\": {\n    \"clients\": [\n      \"partner-*\"\n    ],\n    \"email-start\": {\n      \"blockDisposable\": true\n    },\n    \"rules\": {\n      \"rules\": [\n        {\n          \"if\": \"invite(group)\",\n          \"then\": [\n            \"join-group:${invite(group)}\"\n          ]\n        },\n        {\n          \"if\": \"domain in [trusted.example]\",\n          \"then\": [\n            \"set-attr:trusted=yes\"\n          ]\n        }\n      ]\n    },\n    \"access\": {\n      \"allow\": \"group(/partners)\"\n    }\n  },\n  \"internal\": {\n    \"clients\": [\n      \"intranet\"\n    ],\n    \"guard\": {\n      \"closed\": true\n    }\n  },\n  \"default\": {\n    \"invite\": false,\n    \"approval\": false\n  }\n}"
+      }
+    },
+    {
+      "alias": "guard",
+      "config": {
+        "closed": "false",
+        "maxPerIpPerHour": "0"
+      }
+    },
+    {
+      "alias": "email",
+      "config": {
+        "blockedDomains": "blocked.example"
+      }
+    },
+    {
+      "alias": "code",
+      "config": {
+        "length": "6",
+        "ttlSeconds": "600",
+        "maxAttempts": "3",
+        "maxResends": "2",
+        "resendCooldownSeconds": "1"
+      }
+    },
+    {
+      "alias": "invites",
+      "config": {
+        "codes": "{\"PARTNER-2027\": {\"group\": \"/partners\", \"maxUses\": 1}, \"EXPIRED-2020\": {\"expires\": \"2020-01-01\"}}",
+        "optional": "false"
+      }
+    },
+    {
+      "alias": "terms",
+      "config": {
+        "version": "2027-01"
+      }
+    },
+    {
+      "alias": "rules",
+      "config": {
+        "rules": "[{\"if\": \"always\", \"then\": [\"join-group:/customers\", \"set-attr:signup_app=${client}\"]}, {\"if\": \"domain == *.example.org\", \"then\": [\"grant-role:member\"]}]"
+      }
+    },
+    {
+      "alias": "approval",
+      "config": {
+        "everyone": "true"
+      }
+    },
+    {
+      "alias": "app access",
+      "config": {}
+    },
+    {
+      "alias": "company rules",
+      "config": {
+        "rules": "[{\"if\": \"claim(dept) == banned\", \"then\": [\"reject\"]}, {\"if\": \"idp == corp and claim(dept) == sales\", \"then\": [\"join-group:/partners\", \"set-attr:dept=${claim(dept)}\"]}, {\"if\": \"always\", \"then\": [\"grant-role:member\"]}]"
+      }
+    }
+  ]
+}
