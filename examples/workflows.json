@@ -1,0 +1,52 @@
+[
+  {
+    "name": "approval-notice",
+    "on": "sign-up(partner)",
+    "steps": [
+      {
+        "uses": "notify-user",
+        "with": {
+          "to": "admin@example.org",
+          "subject": "New sign-up to approve",
+          "message": "${user.email} is waiting for approval."
+        }
+      }
+    ]
+  },
+  {
+    "name": "approval-done",
+    "on": "user-admin-event(UPDATE)",
+    "if": "has-user-attribute(monogate_status=pending) and user-flag(enabled)",
+    "steps": [
+      {
+        "uses": "set-user-attribute",
+        "with": {
+          "monogate_status": "approved"
+        }
+      },
+      {
+        "uses": "notify-user",
+        "with": {
+          "subject": "Your account is ready",
+          "message": "You can sign in now."
+        }
+      }
+    ]
+  },
+  {
+    "name": "guest-cleanup",
+    "on": "sign-up(guest)",
+    "steps": [
+      {
+        "uses": "set-user-attribute-template",
+        "with": {
+          "guest_of": "${eventClient}"
+        }
+      },
+      {
+        "uses": "delete-user",
+        "after": "30d"
+      }
+    ]
+  }
+]

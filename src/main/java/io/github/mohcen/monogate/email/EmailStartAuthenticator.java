@@ -1,50 +1,76 @@
 package io.github.mohcen.monogate.email;
 
+import io.github.mohcen.monogate.scenario.Settings;
 import io.github.mohcen.monogate.support.Domains;
+import io.github.mohcen.monogate.support.Step;
 import jakarta.ws.rs.core.MultivaluedMap;
-import java.util.Map;
+import java.util.Set;
 import org.keycloak.authentication.AuthenticationFlowContext;
-import org.keycloak.authentication.Authenticator;
-import org.keycloak.models.AuthenticatorConfigModel;
-import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.RealmModel;
-import org.keycloak.models.UserModel;
+import org.keycloak.common.util.Time;
 import org.keycloak.models.utils.FormMessage;
+import org.keycloak.protocol.oidc.OIDCLoginProtocol;
 
-public class EmailStartAuthenticator implements Authenticator {
+public class EmailStartAuthenticator extends Step {
 
     public static final String NOTE_EMAIL = "monogate.email";
+    static final String NOTE_SHOWN = "monogate.emailShown";
     static final String TEMPLATE = "monogate-email.ftl";
+    static final String TRAP = "website";
 
-    @Override
-    public void authenticate(AuthenticationFlowContext context) {
-        String email = context.getAuthenticationSession().getAuthNote(NOTE_EMAIL);
-        context.challenge(context.form()
-                .setAttribute("monogateEmail", email == null ? "" : email)
-                .createForm(TEMPLATE));
+    private final Set<String> disposable;
+
+    EmailStartAuthenticator(Set<String> disposable) {
+        super("email-start");
+        this.disposable = disposable;
     }
 
     @Override
-    public void action(AuthenticationFlowContext context) {
+    protected void show(AuthenticationFlowContext context, Settings settings) {
+        String email = note(context, NOTE_EMAIL);
+        if (email == null) {
+            email = context.getAuthenticationSession().getClientNote(OIDCLoginProtocol.LOGIN_HINT_PARAM);
+        }
+        if (note(context, NOTE_SHOWN) == null) {
+            note(context, NOTE_SHOWN, String.valueOf(Time.currentTime()));
+        }
+        context.challenge(context.form().setAttribute("monogateEmail", email == null ? "" : email).createForm(TEMPLATE));
+    }
+
+    @Override
+    protected void submit(AuthenticationFlowContext context, Settings settings) {
         MultivaluedMap<String, String> form = context.getHttpRequest().getDecodedFormParameters();
         String email = Domains.normalize(form.getFirst("email"));
+        String trap = form.getFirst(TRAP);
+        int seconds = Time.currentTime() - count(context, NOTE_SHOWN);
 
+        if ((trap != null && !trap.isEmpty()) || seconds < settings.number(EmailStartFactory.MIN_SECONDS, 0)) {
+            context.getEvent().error("monogate_bot");
+            retry(context, email, "monogateTryAgain");
+            return;
+        }
         if (!Domains.looksValid(email)) {
+            context.getEvent().error("monogate_email_invalid");
             retry(context, email, "monogateEmailInvalid");
             return;
         }
-
-        AuthenticatorConfigModel model = context.getAuthenticatorConfig();
-        Map<String, String> config = model == null ? Map.of() : model.getConfig();
         String domain = Domains.domainOf(email);
-        if (!Domains.allowed(domain, config.get(EmailStartFactory.ALLOWED), config.get(EmailStartFactory.BLOCKED))) {
+        boolean throwaway = settings.flag(EmailStartFactory.BLOCK_DISPOSABLE) && disposable(domain);
+        if (throwaway || !Domains.allowed(domain, settings.get(EmailStartFactory.ALLOWED), settings.get(EmailStartFactory.BLOCKED))) {
             context.getEvent().detail("email_domain", domain).error("monogate_domain_rejected");
             retry(context, email, "monogateEmailDomainNotAllowed");
             return;
         }
-
-        context.getAuthenticationSession().setAuthNote(NOTE_EMAIL, email);
+        note(context, NOTE_EMAIL, email);
         context.success();
+    }
+
+    private boolean disposable(String domain) {
+        for (String d = domain; d.contains("."); d = d.substring(d.indexOf('.') + 1)) {
+            if (disposable.contains(d)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void retry(AuthenticationFlowContext context, String email, String message) {
@@ -52,23 +78,5 @@ public class EmailStartAuthenticator implements Authenticator {
                 .setAttribute("monogateEmail", email)
                 .addError(new FormMessage("email", message))
                 .createForm(TEMPLATE));
-    }
-
-    @Override
-    public boolean requiresUser() {
-        return false;
-    }
-
-    @Override
-    public boolean configuredFor(KeycloakSession session, RealmModel realm, UserModel user) {
-        return true;
-    }
-
-    @Override
-    public void setRequiredActions(KeycloakSession session, RealmModel realm, UserModel user) {
-    }
-
-    @Override
-    public void close() {
     }
 }
